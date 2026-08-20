@@ -317,6 +317,7 @@ body {
 
 /* ---- stage: quantity | card | add --------------------------------------- */
 .stage {
+  position: relative;
   flex: 1;
   min-height: 0;
   display: grid;
@@ -327,6 +328,25 @@ body {
   gap: 1.5rem;
   padding: 0.3rem 0;
   overflow: hidden;
+  border-radius: 12px;
+}
+
+/* Artwork behind the card. Absolutely positioned, so it is out of flow and
+   never becomes a grid item; half opacity lives here rather than on .stage so
+   the card and controls stay fully opaque. */
+.stage::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: url("background.webp") center / cover no-repeat;
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Static children would paint under the positioned backdrop, so lift them. */
+.stage > * {
+  position: relative;
+  z-index: 1;
 }
 .stage-side { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .side-label { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }

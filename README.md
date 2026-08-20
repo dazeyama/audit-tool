@@ -140,6 +140,7 @@ if you have made changes). The undo slot is session-only.
 | `app.js` | Parsing, the audit loop, Scryfall, export, persistence |
 | `config.js` | Tunables — request spacing, batch size, image size, lookahead, list rows, feedback timings |
 | `card-names.json` | Offline snapshot of Scryfall's card-name catalog, for the `[+]` autocomplete when the live catalog cannot be fetched |
+| `background.webp` | Artwork behind the card on the audit screen, drawn at 50% opacity |
 
 No framework, no build step, no npm — plain static files.
 
