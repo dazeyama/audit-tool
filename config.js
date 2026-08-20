@@ -27,7 +27,7 @@ window.AUDIT_TOOL_CONFIG = {
   GLYPH_FLASH_MS: 350,
 
   // How long the pressed quantity hangs on screen after the card advances.
-  QTY_POP_MS: 340,
+  QTY_POP_MS: 430,
   JIGGLE_MS: 130,
 
   // The list panel shows as many rows as fit its height, with the current card

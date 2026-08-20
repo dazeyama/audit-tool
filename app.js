@@ -515,10 +515,15 @@ function popQuantity(digit) {
   if (!el.animate) { setTimeout(drop, CFG.QTY_POP_MS); return; }
 
   const dx = (Math.random() * 2 - 1) * 18;
+  // Full opacity is held to 60%, then dropped on an ease-in so nearly all of
+  // the fade happens in the last stretch — the digit stays readable for most
+  // of its flight instead of dimming the whole way up.
   const anim = el.animate([
     { transform: "translate(0, 0) scale(0.6)", opacity: 0 },
-    { transform: `translate(${dx * 0.35}px, -18px) scale(1.45)`, opacity: 1, offset: 0.18 },
-    { transform: `translate(${dx}px, -104px) scale(0.9)`, opacity: 0 },
+    { transform: `translate(${dx * 0.35}px, -18px) scale(1.45)`, opacity: 1, offset: 0.15 },
+    { transform: `translate(${dx * 0.75}px, -70px) scale(1.05)`, opacity: 1, offset: 0.6,
+      easing: "cubic-bezier(0.55, 0, 0.9, 0.25)" },
+    { transform: `translate(${dx}px, -112px) scale(0.9)`, opacity: 0 },
   ], { duration: CFG.QTY_POP_MS, easing: "cubic-bezier(0.1, 0.85, 0.3, 1)" });
   anim.onfinish = drop;
   anim.oncancel = drop;
