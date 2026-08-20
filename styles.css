@@ -257,8 +257,7 @@ body {
   background: currentColor;
 }
 .lg.cur { color: var(--accent); }
-.lg.passed { color: var(--green); }
-.lg.edited { color: var(--green); font-weight: 700; }
+.lg.seen { color: var(--green); }
 .lg.ahead { color: var(--red); }
 .lg.gone { color: var(--muted); }
 

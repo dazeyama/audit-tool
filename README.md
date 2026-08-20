@@ -51,8 +51,8 @@ not undo quantity changes — arrow back and retype instead.
   the vertical centre — the ends of the list are padded with blank rows so your
   reading position never moves. Rows read `<export line> <quantity> <name>`:
   - **highlighted, white** — the card on screen
-  - **green** — passed: already audited
-  - **green, bold** — edited: quantity changed, or added with `[+]`
+  - **green** — seen: already audited (bold if you changed the quantity or
+    added it with `[+]`)
   - **red** — not audited yet (ahead of the cursor)
   - **struck through at 0** — removed. Removed cards stay in the list view at
     quantity 0 so the shape of the list is preserved, and are left out of the
