@@ -965,7 +965,7 @@ function stamp(d) {
 
 // Original order, added cards in place, removed cards absent, full "//" names.
 function exportText() {
-  return state.entries.map((e) => e.quantity + " " + e.exportName).join("\n") + "\n";
+  return state.entries.filter(isLive).map((e) => e.quantity + " " + e.exportName).join("\n") + "\n";
 }
 
 function doExport() {
