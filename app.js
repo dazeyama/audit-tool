@@ -36,7 +36,7 @@ const state = {
   exportArmed: true,  // auto-export fires once per completion
 };
 
-let undoSlot = null;    // { entry, index } — single slot, session only
+let undoSlot = null;    // the one entry that can be restored with Z
 let addOpen = false;
 let suggIndex = 0;
 let suggList = [];
@@ -179,8 +179,41 @@ function makeEntry(quantity, exportName) {
     displayName: exportName.split("//")[0].trim(),     // front face only
     resolved: false,
     imageUrl: "",
+    removed: false,     // tombstone: still shown in the list, absent from export
+    added: false,       // inserted with [+]
   };
 }
+
+// Removed entries stay in place so the list view can show them at quantity 0,
+// so navigation skips over them and the export leaves them out.
+const isLive = (e) => e && !e.removed;
+const isEdited = (e) => e && (e.added || e.quantity !== e.originalQuantity);
+
+function liveCount() {
+  let n = 0;
+  for (const e of state.entries) if (isLive(e)) n++;
+  return n;
+}
+
+// The nearest live entry at or after `from`, walking in direction `dir`.
+function nextLive(from, dir) {
+  for (let i = from; i >= 0 && i < state.entries.length; i += dir) {
+    if (isLive(state.entries[i])) return i;
+  }
+  return -1;
+}
+
+const lastLiveIndex = () => nextLive(state.entries.length - 1, -1);
+
+// 1-based position among live entries — the line this card will export on.
+function livePos(idx) {
+  let n = 0;
+  for (let i = 0; i <= idx && i < state.entries.length; i++) if (isLive(state.entries[i])) n++;
+  return n;
+}
+
+// The entry on screen: the current one, or the last live one in the DONE state.
+const focusIndex = () => (state.done ? lastLiveIndex() : state.index);
 
 // "<quantity> <card name>", one per line. Lines that do not start with a digit
 // are skipped — that is deliberately how "Deck" / "Sideboard" headers drop out.
@@ -258,7 +291,7 @@ async function pump() {
 
       if (names.length) await resolveBatch(names);
       for (const e of state.entries) applyCache(e);
-      if (screenIsAudit()) renderCard();
+      if (screenIsAudit()) refreshVisuals();
     }
   } finally {
     pumping = false;
@@ -273,10 +306,10 @@ function maybePump() {
 
 // A card added with [+] is on screen right now, so it jumps the queue.
 async function resolveNow(entry) {
-  if (!isPending(entry)) { applyCache(entry); renderCard(); return; }
+  if (!isPending(entry)) { applyCache(entry); refreshVisuals(); return; }
   await resolveBatch([entry.displayName]);
   applyCache(entry);
-  if (screenIsAudit()) renderCard();
+  if (screenIsAudit()) refreshVisuals();
 }
 
 async function loadFblthp() {
@@ -289,7 +322,7 @@ async function loadFblthp() {
     try {
       fblthpUrl = cardImage(await res.json());
       if (fblthpUrl) localStorage.setItem(STORE_FBLTHP, fblthpUrl);
-      if (screenIsAudit()) renderCard();
+      if (screenIsAudit()) refreshVisuals();
     } catch (e) { /* fall back to the plain placeholder frame */ }
   }
 }
@@ -355,19 +388,23 @@ function showAudit() {
 
 // ---------------------------------------------------------------- rendering
 function render() {
-  els.progress.textContent =
-    Math.min(state.index + 1, state.entries.length) + " / " + state.entries.length;
+  const live = liveCount();
+  const pos = state.done ? live : livePos(state.index);
+  els.progress.textContent = pos + " / " + live;
+  els.progressFill.style.width = (live ? (pos / live) * 100 : 0) + "%";
   els.autoAdvance.checked = state.autoAdvance;
   els.autoAdvanceLabel.classList.toggle("off", !state.autoAdvance);
-  els.backBtn.disabled = !state.done && state.index <= 0;
+  els.backBtn.disabled = !state.done && nextLive(state.index - 1, -1) === -1;
   renderCard();
   renderQty();
+  renderThumbs();
+  renderList();
   focusQty();
   save();
 }
 
 function renderCard() {
-  const entry = state.entries[state.done ? state.entries.length - 1 : state.index];
+  const entry = state.entries[focusIndex()];
   if (!entry) return;
 
   const pending = !state.done && isPending(entry);
@@ -414,17 +451,135 @@ function fitName() {
 // An edited quantity shows as a real value; an untouched one shows the pasted
 // value as a faded placeholder.
 function renderQty() {
-  const entry = state.entries[state.done ? state.entries.length - 1 : state.index];
+  const entry = state.entries[focusIndex()];
   if (!entry) return;
+  els.qty.readOnly = state.done;
   els.qty.placeholder = String(entry.originalQuantity);
   els.qty.value = entry.quantity === entry.originalQuantity ? "" : String(entry.quantity);
 }
 
 function preload() {
-  for (let i = state.index + 1; i <= state.index + CFG.PRELOAD_AHEAD; i++) {
+  let i = state.index;
+  for (let n = 0; n < CFG.PRELOAD_AHEAD; n++) {
+    i = nextLive(i + 1, 1);
+    if (i === -1) return;
     const e = state.entries[i];
-    if (e && e.resolved && e.imageUrl) new Image().src = e.imageUrl;
+    if (e.resolved && e.imageUrl) new Image().src = e.imageUrl;
   }
+}
+
+// Small previews of the cards either side of this one, so the neighbours are
+// visible in peripheral vision. Hidden in the DONE state, where there is no
+// next card and the last card is already the one on screen.
+// ---- motion feedback ------------------------------------------------------
+// Both cues run off the main thread and are never awaited, so neither one can
+// delay the next keystroke. A cue that is still running when the next input
+// arrives is simply replaced.
+let jiggleAnim = null;
+let flashTimer = null;
+
+function jiggle() {
+  if (!els.cardWrap.animate) return;          // no Web Animations API: skip silently
+  if (jiggleAnim) jiggleAnim.cancel();
+  jiggleAnim = els.cardWrap.animate([
+    { transform: "translateX(0) rotate(0deg)" },
+    { transform: "translateX(5px) rotate(0.9deg)" },
+    { transform: "translateX(-3px) rotate(-0.6deg)" },
+    { transform: "translateX(0) rotate(0deg)" },
+  ], { duration: CFG.JIGGLE_MS, easing: "ease-out" });
+}
+
+function flashGlyph(glyph) {
+  els.glyphFlash.textContent = glyph;
+  els.glyphFlash.hidden = false;
+  clearTimeout(flashTimer);
+  flashTimer = setTimeout(() => { els.glyphFlash.hidden = true; }, CFG.GLYPH_FLASH_MS);
+}
+
+const flashRewind = () => flashGlyph("⏪");   // going backwards
+const flashAdded = () => flashGlyph("➕");    // card inserted with [+]
+
+function clearFlash() {
+  clearTimeout(flashTimer);
+  flashTimer = null;
+  els.glyphFlash.hidden = true;
+}
+
+function refreshVisuals() {
+  renderCard();
+  renderThumbs();
+}
+
+function renderThumbs() {
+  const focus = focusIndex();
+  setThumb(els.prevThumb, state.done ? -1 : nextLive(focus - 1, -1));
+  setThumb(els.nextThumb, state.done ? -1 : nextLive(focus + 1, 1));
+}
+
+function setThumb(img, idx) {
+  const entry = idx === -1 ? null : state.entries[idx];
+  const src = entry ? (entry.resolved ? entry.imageUrl : fblthpUrl) : "";
+  img.hidden = !src;
+  if (!src) return;
+  if (img.getAttribute("src") !== src) img.src = src;
+  img.title = entry.displayName;
+  img.alt = entry.displayName;
+}
+
+// A window of CFG.LIST_ROWS rows centred on the current card. Only the visible
+// rows are built, so a 5,000-card list costs the same per keystroke as a
+// 20-card one.
+function renderList() {
+  const total = state.entries.length;
+  const focus = focusIndex();
+  const rows = Math.min(CFG.LIST_ROWS, total);
+  let start = focus - Math.floor(rows / 2);
+  start = Math.max(0, Math.min(start, total - rows));
+
+  const live = liveCount();
+  const gone = total - live;
+  els.listCount.textContent = live + " cards" + (gone ? " · " + gone + " removed" : "");
+
+  let n = 0;                                   // live entries before the window
+  for (let i = 0; i < start; i++) if (isLive(state.entries[i])) n++;
+
+  const frag = document.createDocumentFragment();
+  for (let i = start; i < start + rows; i++) {
+    const e = state.entries[i];
+    const live_ = isLive(e);
+    if (live_) n++;
+
+    const row = document.createElement("div");
+    row.className = "row" +
+      (i === focus ? " current" : "") +
+      (!live_ ? " gone" : isEdited(e) ? " edited" : i > focus ? " ahead" : "");
+
+    const rn = document.createElement("span");
+    rn.className = "rn";
+    rn.textContent = live_ ? n : "—";          // numbering matches the export
+
+    const rq = document.createElement("span");
+    rq.className = "rq";
+    rq.textContent = live_ ? e.quantity : 0;   // removed cards read as 0
+
+    const name = document.createElement("span");
+    name.className = "rname";
+    name.textContent = e.displayName;
+
+    row.append(rn, rq, name);
+    if (live_) row.addEventListener("click", () => jumpTo(i));
+    frag.appendChild(row);
+  }
+  els.listRows.replaceChildren(frag);
+}
+
+function jumpTo(i) {
+  if (!isLive(state.entries[i])) return;
+  state.index = i;
+  state.done = false;
+  els.unresolvedPanel.hidden = true;
+  render();
+  maybePump();
 }
 
 function focusQty() {
@@ -447,12 +602,16 @@ function markDirty() {
 }
 
 function go(delta) {
-  const next = state.index + delta;
-  if (next < 0) return;
-  if (next >= state.entries.length) { enterDone(); return; }
+  const dir = delta > 0 ? 1 : -1;
+  const next = nextLive(state.index + dir, dir);
+  if (next === -1) {
+    if (dir > 0) enterDone();   // past the last card
+    return;                     // already on the first card
+  }
   state.index = next;
   state.done = false;
   render();
+  if (dir > 0) jiggle(); else flashRewind();
   maybePump();
 }
 
@@ -460,25 +619,25 @@ function advance() { go(1); }
 
 function removeCurrent() {
   const entry = state.entries[state.index];
-  if (!entry) return;
-  state.entries.splice(state.index, 1);
-  undoSlot = { entry, index: state.index };   // one slot; the previous one is gone
-  if (resolveCursor > state.index) resolveCursor--;
+  if (!isLive(entry)) return;
+  entry.removed = true;                       // stays in place, shown at 0
+  undoSlot = entry;                           // one slot; the previous one is gone
   markDirty();
 
-  if (!state.entries.length) { reset(); showPaste("List is empty."); return; }
-  // The cursor holds its index, which now contains what was the next card.
-  if (state.index >= state.entries.length) { enterDone(); return; }
+  if (liveCount() === 0) { reset(); showPaste("List is empty."); return; }
+  // The cursor moves onto what was the next card.
+  const next = nextLive(state.index, 1);
+  if (next === -1) { enterDone(); return; }
+  state.index = next;
   render();
   maybePump();
 }
 
 function undoRemove() {
   if (!undoSlot) return;
-  const at = Math.min(undoSlot.index, state.entries.length);
-  state.entries.splice(at, 0, undoSlot.entry);
-  if (resolveCursor >= at) resolveCursor++;
-  applyCache(undoSlot.entry);
+  const at = state.entries.indexOf(undoSlot);  // never left the list, so still in place
+  if (at === -1) { undoSlot = null; return; }
+  undoSlot.removed = false;
   state.index = at;
   state.done = false;
   undoSlot = null;                            // one restore per removal
@@ -489,9 +648,8 @@ function undoRemove() {
 }
 
 function enterDone() {
-  if (!state.entries.length) { reset(); showPaste("List is empty."); return; }
+  if (liveCount() === 0) { reset(); showPaste("List is empty."); return; }
   state.done = true;
-  state.index = state.entries.length;
   render();
   renderUnresolvedPanel();
   if (state.exportArmed) {
@@ -500,8 +658,16 @@ function enterDone() {
   }
 }
 
+function leaveDone() {
+  state.done = false;
+  state.index = lastLiveIndex();
+  els.unresolvedPanel.hidden = true;
+  render();
+  flashRewind();
+}
+
 function renderUnresolvedPanel() {
-  const missing = state.entries.filter((e) => !e.resolved && !isPending(e));
+  const missing = state.entries.filter((e) => isLive(e) && !e.resolved && !isPending(e));
   els.unresolvedPanel.hidden = !missing.length;
   if (!missing.length) return;
   els.unresolvedList.innerHTML = "";
@@ -520,10 +686,11 @@ function onKeyDown(e) {
   if (!screenIsAudit()) return;
   if (addOpen) return;                 // the [+] input handles its own keys
 
+  clearFlash();                        // any input clears the glyph flash
   const k = e.key;
 
   if (state.done) {
-    if (k === "ArrowLeft") { e.preventDefault(); state.done = false; state.index = state.entries.length - 1; els.unresolvedPanel.hidden = true; render(); }
+    if (k === "ArrowLeft") { e.preventDefault(); leaveDone(); }
     else if (k === "z" || k === "Z") { e.preventDefault(); undoRemove(); }
     else if (!e.ctrlKey && !e.metaKey) { e.preventDefault(); }
     return;
@@ -635,6 +802,7 @@ function onAddKeyDown(e) {
 
 function insertCard(name) {
   const entry = makeEntry(1, stripAnnotations(name));
+  entry.added = true;
   state.entries.splice(state.index + 1, 0, entry);
   if (resolveCursor > state.index) resolveCursor++;
   state.index += 1;                       // the cursor moves onto the new card
@@ -643,6 +811,8 @@ function insertCard(name) {
   markDirty();
   closeAdd();
   render();
+  jiggle();
+  flashAdded();
   resolveNow(entry);
 }
 
@@ -747,7 +917,10 @@ function reset() {
 async function startAudit(entries, index, autoAdvance) {
   reset();
   state.entries = entries;
-  state.index = Math.min(Math.max(index || 0, 0), entries.length - 1);
+  const wanted = Math.min(Math.max(index || 0, 0), entries.length - 1);
+  const at = nextLive(wanted, 1);
+  state.index = at !== -1 ? at : nextLive(entries.length - 1, -1);
+  if (state.index === -1) { reset(); showPaste("List is empty."); return; }
   state.autoAdvance = autoAdvance !== false;
   nextId = entries.reduce((m, e) => Math.max(m, e.id || 0), 0) + 1;
 
@@ -792,7 +965,9 @@ function init() {
     "resumeText", "resumeBtn", "startNewBtn", "backBtn", "fwdBtn", "autoAdvance",
     "autoAdvanceLabel", "progress", "qty", "addBtn", "cardWrap", "cardImg", "cardFallback",
     "cardLoading", "doneOverlay", "cardName", "pasteBtn", "exportBtn", "addPanel", "addInput",
-    "addSugg", "unresolvedPanel", "unresolvedList", "veil", "veilMsg", "toast"];
+    "addSugg", "unresolvedPanel", "unresolvedList", "veil", "veilMsg", "toast",
+    "progressFill", "prevThumb", "nextThumb", "listPanel", "listRows", "listCount",
+    "glyphFlash"];
   for (const id of ids) els[id] = ID(id);
   els.namebar = document.querySelector(".namebar");
 
@@ -800,11 +975,13 @@ function init() {
   els.pasteBtn.addEventListener("click", onPasteButton);
   els.exportBtn.addEventListener("click", () => { doExport(); focusQty(); });
   els.backBtn.addEventListener("click", () => {
-    if (state.done) { state.done = false; state.index = state.entries.length - 1; els.unresolvedPanel.hidden = true; render(); }
+    if (state.done) leaveDone();
     else go(-1);
   });
   els.fwdBtn.addEventListener("click", () => { if (!state.done) go(1); });
   els.addBtn.addEventListener("click", () => (addOpen ? closeAdd() : openAdd()));
+  els.prevThumb.addEventListener("click", () => els.backBtn.click());
+  els.nextThumb.addEventListener("click", () => els.fwdBtn.click());
 
   els.autoAdvance.addEventListener("change", () => {
     state.autoAdvance = els.autoAdvance.checked;
@@ -834,9 +1011,10 @@ function init() {
 
   const saved = loadSession();
   if (saved) {
-    const stoppedAt = Math.min(saved.index + 1, saved.entries.length);
+    const cards = saved.entries.filter((e) => !e.removed).length;
+    const stoppedAt = Math.min(saved.index + 1, cards);
     els.resumeText.textContent =
-      `Resume your previous audit? (${saved.entries.length} cards, stopped at ${stoppedAt})`;
+      `Resume your previous audit? (${cards} cards, stopped at ${stoppedAt})`;
     els.resumeBar.hidden = false;
     els.resumeBtn.addEventListener("click", () => {
       els.resumeBar.hidden = true;

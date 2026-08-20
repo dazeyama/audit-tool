@@ -39,6 +39,37 @@ cards in both modes.
 **Undo** is a single slot. A second removal overwrites the first, and `Z` does
 not undo quantity changes — arrow back and retype instead.
 
+## Knowing where you are
+
+- A **green progress bar** across the top of the window fills as you work
+  through the list.
+- **Previews of the previous and next cards** sit either side of the back and
+  forward arrows at 75% opacity, so the neighbours are visible in peripheral
+  vision. Click one to move to it.
+- A **list panel** down the left shows a window of 21 lines centred on the
+  current card (`LIST_ROWS` in `config.js`). Rows read
+  `<export line> <quantity> <name>`:
+  - **highlighted** — the card on screen
+  - **green** — edited: quantity changed, or added with `[+]`
+  - **red** — not audited yet (ahead of the cursor)
+  - plain — audited, left unchanged
+  - **struck through at 0** — removed. Removed cards stay in the list view at
+    quantity 0 so the shape of the list is preserved, and are left out of the
+    export entirely.
+  - Click any live row to jump to that card.
+- Line numbers in the panel are **export line numbers**, so the panel doubles as
+  a preview of the file you will get. Removed rows show `—` instead of a number.
+
+**Motion feedback**, tuned not to gate the next keystroke:
+
+- Advancing forward **jiggles the card** — confirmation the input landed.
+- Going backwards flashes **⏪** over the card.
+- Adding a card jiggles it and flashes **➕**.
+
+A flash clears after `GLYPH_FLASH_MS` (100ms) or the moment the next input
+arrives, whichever comes first. The jiggle runs off the main thread and is
+cancelled and restarted if you advance again mid-animation.
+
 ## Completion and export
 
 Advancing past the last card shows it overlaid with a green **DONE** and fires
@@ -48,8 +79,8 @@ the export automatically. `[Export]` does the same thing at any time:
 2. copies the same text to the clipboard
 
 The export is `<quantity> <card name>`, one per line, in the original list
-order with added cards in their inserted positions. Nothing is merged, sorted
-or reordered — two lines of `Lightning Bolt` stay two separate lines at their
+order with added cards in their inserted positions and removed cards left out
+entirely. Nothing is merged, sorted or reordered — two lines of `Lightning Bolt` stay two separate lines at their
 own positions, start to finish. Double-faced cards export with the full
 `Front // Back` name; only the on-screen name is truncated to the front face.
 
@@ -106,7 +137,7 @@ if you have made changes). The undo slot is session-only.
 | `index.html` | Both screens |
 | `styles.css` | Styling |
 | `app.js` | Parsing, the audit loop, Scryfall, export, persistence |
-| `config.js` | Tunables — request spacing, batch size, image size, lookahead |
+| `config.js` | Tunables — request spacing, batch size, image size, lookahead, list rows, feedback timings |
 | `card-names.json` | Offline snapshot of Scryfall's card-name catalog, for the `[+]` autocomplete when the live catalog cannot be fetched |
 
 No framework, no build step, no npm — plain static files.

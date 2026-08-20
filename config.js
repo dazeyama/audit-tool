@@ -20,12 +20,23 @@ window.AUDIT_TOOL_CONFIG = {
   // ...and tops up once the resolved run ahead of the cursor drops below this.
   LOOKAHEAD_REFILL: 75,
 
+  // Feedback: how long a glyph flashes over the card (rewind when moving
+  // backwards, plus when a card is added), and how long the card jiggles when
+  // advancing. Both are short enough not to gate the next keystroke, and a
+  // flash also clears the moment the next input arrives.
+  GLYPH_FLASH_MS: 100,
+  JIGGLE_MS: 130,
+
+  // Rows shown in the docked list panel, with the current card in the middle.
+  LIST_ROWS: 21,
+
   // Upcoming card images warmed with new Image() so advancing feels instant.
   PRELOAD_AHEAD: 5,
 
   // Autocomplete name catalog is refetched when the cached copy is older.
   CARD_NAMES_MAX_AGE_DAYS: 7,
 
-  // Below this viewport width the app shows the desktop-only notice.
+  // Below this viewport width the app shows the desktop-only notice. The
+  // breakpoint itself lives in the styles.css media query — keep them in step.
   MIN_WIDTH: 900,
 };

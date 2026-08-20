@@ -47,8 +47,27 @@
     <!-- ===== Audit screen ===== -->
     <section class="screen audit-screen" id="auditScreen" hidden>
 
+      <div class="progress-track"><div class="progress-fill" id="progressFill"></div></div>
+
+      <aside class="list-panel" id="listPanel">
+        <div class="list-head">
+          <span class="list-title">List</span>
+          <span class="list-count" id="listCount"></span>
+        </div>
+        <div class="list-rows" id="listRows"></div>
+        <div class="list-legend">
+          <span class="lg cur">current</span>
+          <span class="lg edited">edited</span>
+          <span class="lg ahead">to audit</span>
+          <span class="lg gone">removed</span>
+        </div>
+      </aside>
+
       <div class="topbar">
-        <button id="backBtn" class="navbtn" title="Previous card (&larr;)" tabindex="-1">&larr;</button>
+        <div class="nav-side">
+          <button id="backBtn" class="navbtn" title="Previous card (&larr;)" tabindex="-1">&larr;</button>
+          <img id="prevThumb" class="thumb" alt="" hidden />
+        </div>
         <div class="topbar-mid">
           <label class="auto-advance" id="autoAdvanceLabel">
             <input type="checkbox" id="autoAdvance" checked tabindex="-1" />
@@ -56,7 +75,10 @@
           </label>
           <div class="progress" id="progress">0 / 0</div>
         </div>
-        <button id="fwdBtn" class="navbtn" title="Next card (&rarr;)" tabindex="-1">&rarr;</button>
+        <div class="nav-side">
+          <img id="nextThumb" class="thumb" alt="" hidden />
+          <button id="fwdBtn" class="navbtn" title="Next card (&rarr;)" tabindex="-1">&rarr;</button>
+        </div>
       </div>
 
       <div class="stage">
@@ -70,6 +92,7 @@
           <img id="cardImg" class="card-img" alt="" />
           <div class="card-fallback" id="cardFallback" hidden></div>
           <div class="card-loading" id="cardLoading" hidden><span class="spinner"></span></div>
+          <div class="glyph-flash" id="glyphFlash" hidden></div>
           <div class="done-overlay" id="doneOverlay" hidden><span>DONE</span></div>
         </div>
 
