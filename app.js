@@ -501,9 +501,10 @@ const flashRewind = () => flashGlyph("⏪");   // going backwards
 const flashAdded = () => flashGlyph("➕");    // card inserted with [+]
 
 // The digit you just pressed, thrown out of the quantity box like a damage
-// number. Only used with Auto Advance on: with it off the number stays in the
-// field, so there is nothing to miss. Each press spawns its own element with a
-// little horizontal scatter, so a fast run of keys reads as separate hits.
+// number: it pops out of the box and flies up out of the way. Only used with
+// Auto Advance on: with it off the number stays in the field, so there is
+// nothing to miss. Each press spawns its own element with a little horizontal
+// scatter, so a fast run of keys reads as separate hits.
 function popQuantity(digit) {
   const el = document.createElement("span");
   el.className = "qty-pop";
@@ -515,11 +516,10 @@ function popQuantity(digit) {
 
   const dx = (Math.random() * 2 - 1) * 18;
   const anim = el.animate([
-    { transform: "translate(0, 0) scale(0.5)", opacity: 0 },
-    { transform: `translate(${dx * 0.3}px, -10px) scale(1.5)`, opacity: 1, offset: 0.16 },
-    { transform: `translate(${dx * 0.6}px, 2px) scale(1.05)`, opacity: 1, offset: 0.34 },
-    { transform: `translate(${dx}px, 86px) scale(0.85)`, opacity: 0 },
-  ], { duration: CFG.QTY_POP_MS, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" });
+    { transform: "translate(0, 0) scale(0.6)", opacity: 0 },
+    { transform: `translate(${dx * 0.35}px, -18px) scale(1.45)`, opacity: 1, offset: 0.18 },
+    { transform: `translate(${dx}px, -104px) scale(0.9)`, opacity: 0 },
+  ], { duration: CFG.QTY_POP_MS, easing: "cubic-bezier(0.1, 0.85, 0.3, 1)" });
   anim.onfinish = drop;
   anim.oncancel = drop;
 }

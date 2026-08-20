@@ -63,7 +63,7 @@ not undo quantity changes — arrow back and retype instead.
 
 **Motion feedback**, tuned not to gate the next keystroke:
 
-- Setting a quantity throws the pressed digit out of the quantity box like a
+- Setting a quantity throws the pressed digit up out of the quantity box like a
   damage number, so you can still read what you hit after the card has moved
   on. **Auto Advance only** — with it off the number stays in the field.
 - Advancing forward **jiggles the card** — confirmation the input landed.
