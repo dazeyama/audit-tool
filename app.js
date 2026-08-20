@@ -834,7 +834,9 @@ function onKeyDown(e) {
   }
 
   // Auto Advance OFF: the quantity field is an ordinary numeric input, so a
-  // quantity above 9 can be typed. Removal moves onto an empty field.
+  // quantity above 9 can be typed. Removal moves onto an empty field, and
+  // Enter takes the place of the digit keypress that would have advanced.
+  if (k === "Enter") { e.preventDefault(); advance(); return; }
   const empty = els.qty.value === "";
   if ((k === "0" || k === "Backspace") && empty) { e.preventDefault(); removeCurrent(); return; }
   if (/^[0-9]$/.test(k)) return;

@@ -32,9 +32,9 @@ always move the cursor, because staying put is not possible.
 **Quantities above 9.** The fast path is deliberately one keystroke per card,
 so digits `1`–`9` set a quantity outright and there is no multi-digit buffer.
 Turn **Auto Advance off** and the quantity box becomes an ordinary numeric
-field — digits accumulate, `Backspace` edits the text, and removal (`0` /
-`Backspace`) applies when the field is empty. Arrow keys still move between
-cards in both modes.
+field — digits accumulate, `Backspace` edits the text, removal (`0` /
+`Backspace`) applies when the field is empty, and **`Enter` moves to the next
+card**. Arrow keys still move between cards in both modes.
 
 **Undo walks back through every removal.** A removed card keeps its tombstone
 in the list, so `Z` restores the most recent one and moves the cursor to it,
