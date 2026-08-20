@@ -550,6 +550,7 @@ body {
   justify-content: space-between;
   gap: 1rem;
 }
+.export-group { display: flex; gap: 0.5rem; }
 .hotkey-hint { display: flex; gap: 1.1rem; font-size: 0.8rem; color: var(--muted); }
 .hotkey-hint b { color: #b9c3d6; font-weight: 700; }
 

@@ -86,11 +86,15 @@ cancelled and restarted if you advance again mid-animation.
 
 ## Completion and export
 
-Advancing past the last card shows it overlaid with a green **DONE** and fires
-the export automatically. `[Export]` does the same thing at any time:
+Advancing past the last card shows it overlaid with a green **DONE**.
 
-1. downloads `audit-tool-<YYYYMMDD-HHMMSS>.txt`
-2. copies the same text to the clipboard
+Two separate buttons, either usable at any time:
+
+- **`[Copy]`** puts the list on the clipboard as plaintext.
+- **`[Download]`** saves `audit-tool-<YYYYMMDD-HHMMSS>.txt`.
+
+Reaching DONE fires **`[Copy]` only** — it costs nothing and leaves no file
+behind, and `[Download]` is one click away on the same screen.
 
 The export is `<quantity> <card name>`, one per line, in the original list
 order with added cards in their inserted positions and removed cards left out
@@ -98,8 +102,8 @@ entirely. Nothing is merged, sorted or reordered — two lines of `Lightning Bol
 own positions, start to finish. Double-faced cards export with the full
 `Front // Back` name; only the on-screen name is truncated to the front face.
 
-Auto-export fires once per completion, and re-arms if you back out of DONE and
-change something.
+The automatic copy fires once per completion, and re-arms if you back out of
+DONE and change something.
 
 ## Scryfall
 

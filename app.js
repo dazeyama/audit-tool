@@ -786,7 +786,7 @@ function enterDone() {
   renderUnresolvedPanel();
   if (state.exportArmed) {
     state.exportArmed = false;
-    doExport();
+    copyExport();
   }
 }
 
@@ -968,22 +968,24 @@ function exportText() {
   return state.entries.filter(isLive).map((e) => e.quantity + " " + e.exportName).join("\n") + "\n";
 }
 
-function doExport() {
-  const text = exportText();
-
-  const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+function downloadExport() {
+  const name = "audit-tool-" + stamp(new Date()) + ".txt";
+  const blob = new Blob([exportText()], { type: "text/plain;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "audit-tool-" + stamp(new Date()) + ".txt";
+  a.download = name;
   document.body.appendChild(a);
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("Downloaded " + name);
+}
 
-  copyText(text)
-    .then(() => toast("Exported — downloaded and copied to clipboard"))
-    .catch(() => toast("Exported — downloaded (clipboard blocked)"));
+function copyExport() {
+  copyText(exportText())
+    .then(() => toast("Copied to clipboard"))
+    .catch(() => toast("Clipboard blocked — use Download instead"));
 }
 
 function copyText(text) {
@@ -1110,7 +1112,7 @@ function init() {
   const ids = ["pasteScreen", "auditScreen", "listInput", "auditBtn", "pasteMsg", "resumeBar",
     "resumeText", "resumeBtn", "startNewBtn", "backBtn", "fwdBtn", "autoAdvance",
     "autoAdvanceLabel", "progress", "qty", "addBtn", "cardWrap", "cardImg", "cardFallback",
-    "cardLoading", "doneOverlay", "cardName", "pasteBtn", "exportBtn", "addPanel", "addInput",
+    "cardLoading", "doneOverlay", "cardName", "pasteBtn", "copyBtn", "downloadBtn", "addPanel", "addInput",
     "addSugg", "unresolvedPanel", "unresolvedList", "veil", "veilMsg", "toast",
     "progressFill", "prevThumb", "nextThumb", "listPanel", "listRows", "listCount", "firstBtn",
     "glyphFlash", "qtyFx", "cardThumb"];
@@ -1119,7 +1121,8 @@ function init() {
 
   els.auditBtn.addEventListener("click", onAudit);
   els.pasteBtn.addEventListener("click", onPasteButton);
-  els.exportBtn.addEventListener("click", () => { doExport(); focusQty(); });
+  els.copyBtn.addEventListener("click", () => { copyExport(); focusQty(); });
+  els.downloadBtn.addEventListener("click", () => { downloadExport(); focusQty(); });
   els.backBtn.addEventListener("click", () => {
     if (state.done) leaveDone();
     else go(-1);
