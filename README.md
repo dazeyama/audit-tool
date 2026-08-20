@@ -18,7 +18,7 @@ Two screens: a paste box, then one card at a time.
 | `1`–`9` | Set the quantity, then advance (when Auto Advance is on) |
 | `0` | Remove the current card |
 | `Backspace` | Remove the current card (same as `0`) |
-| `Z` | Restore the last removed card and select it |
+| `Z` | Restore the most recently removed card and jump to it — press again to keep walking back |
 | `←` / `→` | Previous / next card |
 | `Tab` | Open the `[+]` add-card input |
 
@@ -36,8 +36,14 @@ field — digits accumulate, `Backspace` edits the text, and removal (`0` /
 `Backspace`) applies when the field is empty. Arrow keys still move between
 cards in both modes.
 
-**Undo** is a single slot. A second removal overwrites the first, and `Z` does
-not undo quantity changes — arrow back and retype instead.
+**Undo walks back through every removal.** A removed card keeps its tombstone
+in the list, so `Z` restores the most recent one and moves the cursor to it,
+and pressing `Z` again keeps going back through the ones before it — every card
+removed this session is reachable until you start a new list. Because the entry
+never left the array, it always comes back exactly where it was.
+
+`Z` does not undo quantity changes — arrow back and retype instead. Resuming a
+saved session keeps the tombstones, and the restore order is rebuilt from them.
 
 ## Knowing where you are
 

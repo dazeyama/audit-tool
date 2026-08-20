@@ -36,7 +36,7 @@ const state = {
   exportArmed: true,  // auto-export fires once per completion
 };
 
-let undoSlot = null;    // the one entry that can be restored with Z
+let removedStack = [];  // every entry still carrying a tombstone, oldest first
 let addOpen = false;
 let suggIndex = 0;
 let suggList = [];
@@ -726,7 +726,7 @@ function removeCurrent() {
   const entry = state.entries[state.index];
   if (!isLive(entry)) return;
   entry.removed = true;                       // stays in place, shown at 0
-  undoSlot = entry;                           // one slot; the previous one is gone
+  removedStack.push(entry);
   markDirty();
 
   if (liveCount() === 0) { reset(); showPaste("List is empty."); return; }
@@ -738,14 +738,24 @@ function removeCurrent() {
   maybePump();
 }
 
+// Z walks back through the tombstones, most recently removed first, restoring
+// one per press and jumping the cursor to it. Because a removed entry never
+// leaves the array, it always comes back exactly where it was.
 function undoRemove() {
-  if (!undoSlot) return;
-  const at = state.entries.indexOf(undoSlot);  // never left the list, so still in place
-  if (at === -1) { undoSlot = null; return; }
-  undoSlot.removed = false;
+  let at = -1;
+  while (removedStack.length) {
+    const entry = removedStack.pop();
+    if (!entry.removed) continue;             // already restored
+    const i = state.entries.indexOf(entry);
+    if (i === -1) continue;                   // belongs to a list since discarded
+    entry.removed = false;
+    at = i;
+    break;
+  }
+  if (at === -1) return;                      // no tombstones left
+
   state.index = at;
   state.done = false;
-  undoSlot = null;                            // one restore per removal
   markDirty();
   els.unresolvedPanel.hidden = true;
   render();
@@ -1019,7 +1029,7 @@ function reset() {
   state.done = false;
   state.dirty = false;
   state.exportArmed = true;
-  undoSlot = null;
+  removedStack = [];
   resolveCursor = 0;
   clearSession();
 }
@@ -1034,6 +1044,10 @@ async function startAudit(entries, index, autoAdvance) {
   if (state.index === -1) { reset(); showPaste("List is empty."); return; }
   state.autoAdvance = autoAdvance !== false;
   nextId = entries.reduce((m, e) => Math.max(m, e.id || 0), 0) + 1;
+
+  // A resumed session keeps its tombstones, so rebuild the restore order from
+  // them — otherwise Z would have nothing to walk back through.
+  removedStack = entries.filter((e) => e.removed);
 
   // A resumed session already knows its images; seed the cache so those names
   // are not looked up again.
