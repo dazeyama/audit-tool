@@ -52,6 +52,8 @@ saved session keeps the tombstones, and the restore order is rebuilt from them.
 - **Previews of the previous and next cards** sit either side of the back and
   forward arrows at 75% opacity, so the neighbours are visible in peripheral
   vision. Click one to move to it.
+- **`«`** in the top-left corner jumps straight back to the first card, from
+  anywhere in the list including the DONE state, and flashes ⏮️ on arrival.
 - A **list panel** down the left shows as many lines as fit its height, capped
   at ±50 entries (`LIST_ROWS_MAX` in `config.js`). The current card is always at
   the vertical centre — the ends of the list are padded with blank rows so your

@@ -295,6 +295,7 @@ body {
 }
 .navbtn:hover { border-color: #445064; }
 .navbtn:disabled { opacity: 0.35; cursor: default; }
+.navbtn.compact { width: 2.4rem; font-size: 1.25rem; }
 
 .auto-advance {
   display: flex;

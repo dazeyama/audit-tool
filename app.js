@@ -400,6 +400,7 @@ function render() {
   els.autoAdvance.checked = state.autoAdvance;
   els.autoAdvanceLabel.classList.toggle("off", !state.autoAdvance);
   els.backBtn.disabled = !state.done && nextLive(state.index - 1, -1) === -1;
+  els.firstBtn.disabled = !state.done && nextLive(0, 1) === state.index;
   renderCard();
   renderQty();
   renderThumbs();
@@ -546,6 +547,7 @@ function flashGlyph(glyph) {
 const flashRewind = () => flashGlyph("⏪");        // going backwards
 const flashAdded = () => flashGlyph("➕");         // card inserted with [+]
 const flashRestore = () => flashGlyph("↩️");   // tombstone restored with Z
+const flashFirst = () => flashGlyph("⏮️");    // jumped back to the first card
 
 // The digit you just pressed, thrown out of the quantity box like a damage
 // number: it pops out of the box and flies up out of the way. Only used with
@@ -722,6 +724,19 @@ function go(delta) {
 }
 
 function advance() { go(1); }
+
+// Straight back to the top of the list, from anywhere including DONE.
+function goFirst() {
+  const at = nextLive(0, 1);
+  if (at === -1) return;
+  if (!state.done && state.index === at) return;   // already there
+  state.index = at;
+  state.done = false;
+  els.unresolvedPanel.hidden = true;
+  render();
+  flashFirst();
+  maybePump();
+}
 
 function removeCurrent() {
   const entry = state.entries[state.index];
@@ -1097,7 +1112,7 @@ function init() {
     "autoAdvanceLabel", "progress", "qty", "addBtn", "cardWrap", "cardImg", "cardFallback",
     "cardLoading", "doneOverlay", "cardName", "pasteBtn", "exportBtn", "addPanel", "addInput",
     "addSugg", "unresolvedPanel", "unresolvedList", "veil", "veilMsg", "toast",
-    "progressFill", "prevThumb", "nextThumb", "listPanel", "listRows", "listCount",
+    "progressFill", "prevThumb", "nextThumb", "listPanel", "listRows", "listCount", "firstBtn",
     "glyphFlash", "qtyFx", "cardThumb"];
   for (const id of ids) els[id] = ID(id);
   els.namebar = document.querySelector(".namebar");
@@ -1110,6 +1125,7 @@ function init() {
     else go(-1);
   });
   els.fwdBtn.addEventListener("click", () => { if (!state.done) go(1); });
+  els.firstBtn.addEventListener("click", goFirst);
   els.addBtn.addEventListener("click", () => (addOpen ? closeAdd() : openAdd()));
   els.prevThumb.addEventListener("click", () => els.backBtn.click());
   els.nextThumb.addEventListener("click", () => els.fwdBtn.click());
