@@ -13,7 +13,9 @@
   --card-radius: 4.75% / 3.5%;   /* matches the rounded corner of a real card */
   --bar-h: 14px;                 /* the green progress bar across the top */
   --list-w: 252px;               /* the docked list panel */
-  --thumb-w: 74px;               /* previous / next card previews */
+  --thumb-w: 102px;              /* previous / next card previews */
+  --row-h: 20px;                 /* list row height — JS divides by this */
+  --row-font: 0.82rem;
 }
 
 * { box-sizing: border-box; }
@@ -55,6 +57,10 @@ body {
     color: var(--ink);
     max-width: 22rem;
   }
+}
+
+@media (min-width: 900px) {
+  :root { --row-h: 25px; --row-font: 0.95rem; }
 }
 
 /* ---------------------------------------------------------------- buttons */
@@ -193,26 +199,33 @@ body {
   flex: 1;
   min-height: 0;
   overflow: hidden;
-  font-size: 0.82rem;
-  line-height: 1.25;
+  font-size: var(--row-font);
+  line-height: 1.2;
 }
 .row {
   display: grid;
-  grid-template-columns: 2.4rem 1.5rem 1fr;
+  grid-template-columns: 2.6rem 1.6rem 1fr;
   gap: 0.35rem;
-  align-items: baseline;
-  padding: 0.2rem 0.35rem;
+  align-items: center;
+  height: var(--row-h);
+  padding: 0 0.35rem;
   border-radius: 6px;
   cursor: pointer;
   white-space: nowrap;
 }
+/* Filler above the first entry and below the last, so the current row sits at
+   the vertical centre of the panel no matter where you are in the list. */
+.row.blank { cursor: default; }
+.row.blank:hover { background: transparent; }
 .row .rn { color: var(--muted); font-size: 0.72rem; font-variant-numeric: tabular-nums; text-align: right; }
 .row .rq { font-variant-numeric: tabular-nums; font-weight: 700; text-align: right; }
 .row .rname { overflow: hidden; text-overflow: ellipsis; }
 
 .row:hover { background: var(--panel-2); }
 .row.ahead .rq, .row.ahead .rname { color: var(--red); }        /* not audited yet */
+.row.passed .rq, .row.passed .rname { color: var(--green); }    /* audited, left as it was */
 .row.edited .rq, .row.edited .rname { color: var(--green); }    /* quantity changed or added */
+.row.edited .rq, .row.edited .rname { font-weight: 700; }
 .row.gone {
   opacity: 0.4;
   text-decoration: line-through;
@@ -244,7 +257,8 @@ body {
   background: currentColor;
 }
 .lg.cur { color: var(--accent); }
-.lg.edited { color: var(--green); }
+.lg.passed { color: var(--green); }
+.lg.edited { color: var(--green); font-weight: 700; }
 .lg.ahead { color: var(--red); }
 .lg.gone { color: var(--muted); }
 
@@ -307,9 +321,12 @@ body {
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr auto 1fr;
+  grid-template-rows: minmax(0, 1fr);
   align-items: center;
   justify-items: center;
   gap: 1.5rem;
+  padding: 0.3rem 0;
+  overflow: hidden;
 }
 .stage-side { display: flex; flex-direction: column; align-items: center; gap: 0.5rem; }
 .side-label { font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -346,6 +363,8 @@ body {
 .card-wrap {
   position: relative;
   height: 100%;
+  max-height: 100%;
+  width: auto;
   aspect-ratio: 488 / 680;
   border-radius: var(--card-radius);
   background: var(--panel);

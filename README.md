@@ -46,13 +46,14 @@ not undo quantity changes — arrow back and retype instead.
 - **Previews of the previous and next cards** sit either side of the back and
   forward arrows at 75% opacity, so the neighbours are visible in peripheral
   vision. Click one to move to it.
-- A **list panel** down the left shows a window of 21 lines centred on the
-  current card (`LIST_ROWS` in `config.js`). Rows read
-  `<export line> <quantity> <name>`:
-  - **highlighted** — the card on screen
-  - **green** — edited: quantity changed, or added with `[+]`
+- A **list panel** down the left shows as many lines as fit its height, capped
+  at ±50 entries (`LIST_ROWS_MAX` in `config.js`). The current card is always at
+  the vertical centre — the ends of the list are padded with blank rows so your
+  reading position never moves. Rows read `<export line> <quantity> <name>`:
+  - **highlighted, white** — the card on screen
+  - **green** — passed: already audited
+  - **green, bold** — edited: quantity changed, or added with `[+]`
   - **red** — not audited yet (ahead of the cursor)
-  - plain — audited, left unchanged
   - **struck through at 0** — removed. Removed cards stay in the list view at
     quantity 0 so the shape of the list is preserved, and are left out of the
     export entirely.

@@ -27,8 +27,9 @@ window.AUDIT_TOOL_CONFIG = {
   GLYPH_FLASH_MS: 100,
   JIGGLE_MS: 130,
 
-  // Rows shown in the docked list panel, with the current card in the middle.
-  LIST_ROWS: 21,
+  // The list panel shows as many rows as fit its height, with the current card
+  // always at the vertical centre. This caps that at +/- 50 entries either side.
+  LIST_ROWS_MAX: 101,
 
   // Upcoming card images warmed with new Image() so advancing feels instant.
   PRELOAD_AHEAD: 5,

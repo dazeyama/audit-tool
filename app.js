@@ -383,6 +383,7 @@ function showAudit() {
   els.pasteScreen.hidden = true;
   els.auditScreen.hidden = false;
   els.resumeBar.hidden = true;
+  invalidateListRows();      // the panel had no height while it was hidden
   render();
 }
 
@@ -526,25 +527,50 @@ function setThumb(img, idx) {
   img.alt = entry.displayName;
 }
 
-// A window of CFG.LIST_ROWS rows centred on the current card. Only the visible
-// rows are built, so a 5,000-card list costs the same per keystroke as a
-// 20-card one.
+// As many rows as fit the panel, capped at CFG.LIST_ROWS_MAX, with the current
+// card always at the vertical centre — the ends of the list are padded with
+// blank rows so the reading position never moves. Only visible rows are built,
+// so a 5,000-card list costs the same per keystroke as a 20-card one.
+// Measuring the panel forces a style/layout recalc, so the count is cached and
+// only recomputed when the window resizes or the audit screen opens.
+let listRowsCache = 0;
+
+function invalidateListRows() { listRowsCache = 0; }
+
+function listRowCount() {
+  if (listRowsCache) return listRowsCache;
+  const h = els.listRows.clientHeight;
+  if (!h) return 1;                           // panel not laid out yet; do not cache
+  const rowH = parseFloat(
+    getComputedStyle(document.documentElement).getPropertyValue("--row-h")
+  ) || 20;
+  let rows = Math.min(Math.floor(h / rowH), CFG.LIST_ROWS_MAX);
+  if (rows % 2 === 0) rows -= 1;              // odd, so there is a true middle
+  listRowsCache = Math.max(rows, 1);
+  return listRowsCache;
+}
+
 function renderList() {
   const total = state.entries.length;
   const focus = focusIndex();
-  const rows = Math.min(CFG.LIST_ROWS, total);
-  let start = focus - Math.floor(rows / 2);
-  start = Math.max(0, Math.min(start, total - rows));
+  const rows = listRowCount();
+  const start = focus - Math.floor(rows / 2);  // may run past either end
 
   const live = liveCount();
   const gone = total - live;
   els.listCount.textContent = live + " cards" + (gone ? " · " + gone + " removed" : "");
 
   let n = 0;                                   // live entries before the window
-  for (let i = 0; i < start; i++) if (isLive(state.entries[i])) n++;
+  for (let i = 0; i < start && i < total; i++) if (isLive(state.entries[i])) n++;
 
   const frag = document.createDocumentFragment();
   for (let i = start; i < start + rows; i++) {
+    if (i < 0 || i >= total) {
+      const blank = document.createElement("div");
+      blank.className = "row blank";
+      frag.appendChild(blank);
+      continue;
+    }
     const e = state.entries[i];
     const live_ = isLive(e);
     if (live_) n++;
@@ -552,11 +578,15 @@ function renderList() {
     const row = document.createElement("div");
     row.className = "row" +
       (i === focus ? " current" : "") +
-      (!live_ ? " gone" : isEdited(e) ? " edited" : i > focus ? " ahead" : "");
+      (!live_ ? " gone"
+        : isEdited(e) ? " edited"
+        : i > focus ? " ahead"
+        : i < focus ? " passed"
+        : "");
 
     const rn = document.createElement("span");
     rn.className = "rn";
-    rn.textContent = live_ ? n : "—";          // numbering matches the export
+    rn.textContent = live_ ? n : "—";     // numbering matches the export
 
     const rq = document.createElement("span");
     rq.className = "rq";
@@ -1005,7 +1035,12 @@ function init() {
     focusQty();
   });
 
-  window.addEventListener("resize", () => { if (screenIsAudit()) fitName(); });
+  window.addEventListener("resize", () => {
+    if (!screenIsAudit()) return;
+    fitName();
+    invalidateListRows();   // the row count follows the panel height
+    renderList();
+  });
 
   loadFblthp();
 
