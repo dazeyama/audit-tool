@@ -438,11 +438,19 @@ body {
   z-index: 0;
 }
 
+/* Layers inside the card, bottom to top:
+     0  .card-thumb    small stand-in
+     1  .card-img      the card itself
+     2  state washes   unresolved tint, loading, fallback frame
+     3  cues           glyph flash, DONE overlay
+   Every overlay needs a z-index here, because .card-img carries one. */
+
 /* Unresolved: Fblthp stands in, with a faint red wash so it reads at a glance. */
 .card-wrap.unresolved::after {
   content: "";
   position: absolute;
   inset: 0;
+  z-index: 2;
   border-radius: var(--card-radius);
   background: rgba(224, 87, 79, 0.22);
   box-shadow: inset 0 0 0 3px var(--red);
@@ -452,6 +460,7 @@ body {
 .card-fallback {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -467,6 +476,7 @@ body {
 .card-loading {
   position: absolute;
   inset: 0;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -480,6 +490,7 @@ body {
 .glyph-flash {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -494,6 +505,7 @@ body {
 .done-overlay {
   position: absolute;
   inset: 0;
+  z-index: 3;
   display: flex;
   align-items: center;
   justify-content: center;
