@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Audit Tool</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+  <!-- ===== Too-small notice (desktop-only app) ===== -->
+  <div class="too-small">
+    <p>Audit Tool is a keyboard-driven desktop app. Please open it on a larger screen.</p>
+  </div>
+
+  <div class="app">
+
+    <!-- ===== Paste screen ===== -->
+    <section class="screen paste-screen" id="pasteScreen">
+      <header class="paste-head">
+        <h1>Audit Tool</h1>
+        <p class="tagline">Paste a list, audit it one keystroke at a time.</p>
+      </header>
+
+      <div class="resume-bar" id="resumeBar" hidden>
+        <span id="resumeText">Resume your previous audit?</span>
+        <button id="resumeBtn" class="btn primary">Resume</button>
+        <button id="startNewBtn" class="btn ghost">Start New</button>
+      </div>
+
+      <p class="paste-msg" id="pasteMsg" hidden></p>
+
+      <textarea id="listInput" spellcheck="false" autocomplete="off"
+        placeholder="4 Lightning Bolt&#10;2x Counterspell&#10;1 Delver of Secrets // Insectile Aberration&#10;1 Llanowar Elves (M19) 314"></textarea>
+
+      <div class="paste-actions">
+        <button id="auditBtn" class="btn primary big">Audit</button>
+      </div>
+
+      <p class="paste-foot">
+        One card per line, quantity first. Card data from
+        <a href="https://scryfall.com" target="_blank" rel="noopener">Scryfall</a>.
+        Runs entirely in your browser.
+      </p>
+    </section>
+
+    <!-- ===== Audit screen ===== -->
+    <section class="screen audit-screen" id="auditScreen" hidden>
+
+      <div class="topbar">
+        <button id="backBtn" class="navbtn" title="Previous card (&larr;)" tabindex="-1">&larr;</button>
+        <div class="topbar-mid">
+          <label class="auto-advance" id="autoAdvanceLabel">
+            <input type="checkbox" id="autoAdvance" checked tabindex="-1" />
+            <span>Auto Advance</span>
+          </label>
+          <div class="progress" id="progress">0 / 0</div>
+        </div>
+        <button id="fwdBtn" class="navbtn" title="Next card (&rarr;)" tabindex="-1">&rarr;</button>
+      </div>
+
+      <div class="stage">
+        <div class="stage-side">
+          <input id="qty" class="qty" type="text" inputmode="numeric" maxlength="3"
+                 autocomplete="off" spellcheck="false" aria-label="Quantity" />
+          <div class="side-label">quantity</div>
+        </div>
+
+        <div class="card-wrap" id="cardWrap">
+          <img id="cardImg" class="card-img" alt="" />
+          <div class="card-fallback" id="cardFallback" hidden></div>
+          <div class="card-loading" id="cardLoading" hidden><span class="spinner"></span></div>
+          <div class="done-overlay" id="doneOverlay" hidden><span>DONE</span></div>
+        </div>
+
+        <div class="stage-side">
+          <button id="addBtn" class="addbtn" title="Add a card (Tab)" tabindex="-1">+</button>
+          <div class="side-label">add</div>
+        </div>
+      </div>
+
+      <div class="namebar"><span id="cardName" class="card-name"></span></div>
+
+      <div class="bottombar">
+        <button id="pasteBtn" class="btn ghost" tabindex="-1">Paste</button>
+        <div class="hotkey-hint" id="hotkeyHint">
+          <span><b>1</b>&ndash;<b>9</b> set qty</span>
+          <span><b>0</b> remove</span>
+          <span><b>Z</b> undo</span>
+          <span><b>Tab</b> add</span>
+        </div>
+        <button id="exportBtn" class="btn primary" tabindex="-1">Export</button>
+      </div>
+
+      <!-- Add-card overlay -->
+      <div class="add-panel" id="addPanel" hidden>
+        <input id="addInput" type="text" placeholder="Add a card&hellip;" autocomplete="off" spellcheck="false" />
+        <div id="addSugg" class="add-sugg"></div>
+        <div class="add-help">Tab cycles &middot; Enter adds &middot; Esc cancels</div>
+      </div>
+
+      <!-- Unresolved summary, shown on DONE -->
+      <div class="unresolved-panel" id="unresolvedPanel" hidden>
+        <h3>Unresolved names</h3>
+        <p class="unresolved-note">These names could not be matched on Scryfall. They were exported as written.</p>
+        <ul id="unresolvedList"></ul>
+      </div>
+    </section>
+
+    <!-- ===== Loading veil ===== -->
+    <div class="veil" id="veil" hidden>
+      <div class="veil-box">
+        <span class="spinner big"></span>
+        <p id="veilMsg">Looking up cards&hellip;</p>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" hidden></div>
+  </div>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
