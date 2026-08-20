@@ -84,8 +84,11 @@
 
       <div class="stage">
         <div class="stage-side">
-          <input id="qty" class="qty" type="text" inputmode="numeric" maxlength="3"
-                 autocomplete="off" spellcheck="false" aria-label="Quantity" />
+          <div class="qty-wrap">
+            <input id="qty" class="qty" type="text" inputmode="numeric" maxlength="3"
+                   autocomplete="off" spellcheck="false" aria-label="Quantity" />
+            <div class="qty-fx" id="qtyFx" aria-hidden="true"></div>
+          </div>
           <div class="side-label">quantity</div>
         </div>
 

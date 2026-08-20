@@ -365,6 +365,30 @@ body {
   padding: 0;
 }
 .qty:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 4px rgba(77, 141, 255, 0.18); }
+
+/* The digit you pressed, thrown clear of the box so it registers even though
+   the card has already advanced. Anchored to the box rather than measured at
+   keypress time, so firing one costs no layout read. */
+.qty-wrap { position: relative; }
+.qty-fx {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.qty-pop {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  margin-top: -0.5em;
+  text-align: center;
+  font: 800 5.5rem/1 system-ui, sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--green);
+  text-shadow: 0 3px 14px rgba(0, 0, 0, 0.65), 0 0 24px rgba(62, 194, 108, 0.55);
+  pointer-events: none;
+  will-change: transform, opacity;
+}
 .qty::placeholder { color: var(--muted); opacity: 0.45; }
 
 .addbtn {

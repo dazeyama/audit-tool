@@ -25,6 +25,9 @@ window.AUDIT_TOOL_CONFIG = {
   // advancing. Both are short enough not to gate the next keystroke, and a
   // flash also clears the moment the next input arrives.
   GLYPH_FLASH_MS: 350,
+
+  // How long the pressed quantity hangs on screen after the card advances.
+  QTY_POP_MS: 620,
   JIGGLE_MS: 130,
 
   // The list panel shows as many rows as fit its height, with the current card

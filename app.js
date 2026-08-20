@@ -500,6 +500,30 @@ function flashGlyph(glyph) {
 const flashRewind = () => flashGlyph("⏪");   // going backwards
 const flashAdded = () => flashGlyph("➕");    // card inserted with [+]
 
+// The digit you just pressed, thrown out of the quantity box like a damage
+// number. Only used with Auto Advance on: with it off the number stays in the
+// field, so there is nothing to miss. Each press spawns its own element with a
+// little horizontal scatter, so a fast run of keys reads as separate hits.
+function popQuantity(digit) {
+  const el = document.createElement("span");
+  el.className = "qty-pop";
+  el.textContent = digit;
+  els.qtyFx.appendChild(el);
+
+  const drop = () => el.remove();
+  if (!el.animate) { setTimeout(drop, CFG.QTY_POP_MS); return; }
+
+  const dx = (Math.random() * 2 - 1) * 18;
+  const anim = el.animate([
+    { transform: "translate(0, 0) scale(0.5)", opacity: 0 },
+    { transform: `translate(${dx * 0.3}px, -10px) scale(1.5)`, opacity: 1, offset: 0.16 },
+    { transform: `translate(${dx * 0.6}px, 2px) scale(1.05)`, opacity: 1, offset: 0.34 },
+    { transform: `translate(${dx}px, 86px) scale(0.85)`, opacity: 0 },
+  ], { duration: CFG.QTY_POP_MS, easing: "cubic-bezier(0.2, 0.7, 0.3, 1)" });
+  anim.onfinish = drop;
+  anim.oncancel = drop;
+}
+
 function clearFlash() {
   clearTimeout(flashTimer);
   flashTimer = null;
@@ -734,7 +758,13 @@ function onKeyDown(e) {
 
   if (state.autoAdvance) {
     // Fast path: one keystroke per card, no buffering, quantity capped at 9.
-    if (k >= "1" && k <= "9") { e.preventDefault(); setQty(parseInt(k, 10)); advance(); return; }
+    if (k >= "1" && k <= "9") {
+      e.preventDefault();
+      setQty(parseInt(k, 10));
+      popQuantity(k);           // the card is about to move; show what was pressed
+      advance();
+      return;
+    }
     if (k === "0" || k === "Backspace") { e.preventDefault(); removeCurrent(); return; }
     if (!e.ctrlKey && !e.metaKey) e.preventDefault();   // nothing else types here
     return;
@@ -997,7 +1027,7 @@ function init() {
     "cardLoading", "doneOverlay", "cardName", "pasteBtn", "exportBtn", "addPanel", "addInput",
     "addSugg", "unresolvedPanel", "unresolvedList", "veil", "veilMsg", "toast",
     "progressFill", "prevThumb", "nextThumb", "listPanel", "listRows", "listCount",
-    "glyphFlash"];
+    "glyphFlash", "qtyFx"];
   for (const id of ids) els[id] = ID(id);
   els.namebar = document.querySelector(".namebar");
 
