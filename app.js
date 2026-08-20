@@ -543,8 +543,9 @@ function flashGlyph(glyph) {
   flashTimer = setTimeout(() => { els.glyphFlash.hidden = true; }, CFG.GLYPH_FLASH_MS);
 }
 
-const flashRewind = () => flashGlyph("⏪");   // going backwards
-const flashAdded = () => flashGlyph("➕");    // card inserted with [+]
+const flashRewind = () => flashGlyph("⏪");        // going backwards
+const flashAdded = () => flashGlyph("➕");         // card inserted with [+]
+const flashRestore = () => flashGlyph("↩️");   // tombstone restored with Z
 
 // The digit you just pressed, thrown out of the quantity box like a damage
 // number: it pops out of the box and flies up out of the way. Only used with
@@ -759,6 +760,7 @@ function undoRemove() {
   markDirty();
   els.unresolvedPanel.hidden = true;
   render();
+  flashRestore();       // Z can jump a long way back; say that it landed
   maybePump();
 }
 

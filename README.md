@@ -75,6 +75,8 @@ saved session keeps the tombstones, and the restore order is rebuilt from them.
 - Advancing forward **jiggles the card** — confirmation the input landed.
 - Going backwards flashes **⏪** over the card.
 - Adding a card jiggles it and flashes **➕**.
+- Restoring a removed card with `Z` flashes **↩️** — it can jump a long way
+  back, so it says where it landed.
 
 A flash clears after `GLYPH_FLASH_MS` (350ms) or the moment the next input
 arrives, whichever comes first. The jiggle runs off the main thread and is
