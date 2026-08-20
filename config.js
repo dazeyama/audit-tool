@@ -24,7 +24,7 @@ window.AUDIT_TOOL_CONFIG = {
   // backwards, plus when a card is added), and how long the card jiggles when
   // advancing. Both are short enough not to gate the next keystroke, and a
   // flash also clears the moment the next input arrives.
-  GLYPH_FLASH_MS: 100,
+  GLYPH_FLASH_MS: 350,
   JIGGLE_MS: 130,
 
   // The list panel shows as many rows as fit its height, with the current card

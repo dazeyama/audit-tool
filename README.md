@@ -67,7 +67,7 @@ not undo quantity changes — arrow back and retype instead.
 - Going backwards flashes **⏪** over the card.
 - Adding a card jiggles it and flashes **➕**.
 
-A flash clears after `GLYPH_FLASH_MS` (100ms) or the moment the next input
+A flash clears after `GLYPH_FLASH_MS` (350ms) or the moment the next input
 arrives, whichever comes first. The jiggle runs off the main thread and is
 cancelled and restarted if you advance again mid-animation.
 
