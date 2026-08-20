@@ -104,6 +104,11 @@ in your browser. The transport follows `csvtool` and `pullhelper`:
 - **Progressive loading**: the first 150 entries resolve behind a loading
   indicator, then the audit starts and the rest resolve in the background,
   keeping ~150 entries ahead of the cursor. The next 5 images are preloaded.
+- **Two-stage images**: every lookup returns all image sizes, so a card whose
+  full image has not downloaded yet shows the `small` one blurred underneath in
+  the meantime. Advancing normally never hits this — those images are already
+  preloaded — but a card added with `[+]` appears immediately instead of
+  sitting on a blank frame.
 
 **Spelling is corrected from Scryfall.** `lorien revealed` resolves and then
 displays and exports as `Lórien Revealed`. Only the spelling of what you

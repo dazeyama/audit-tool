@@ -12,6 +12,10 @@ window.AUDIT_TOOL_CONFIG = {
   // Scryfall image size to display. Drop to "normal" if speed demands it.
   IMAGE_SIZE: "large",
 
+  // Stand-in shown while IMAGE_SIZE downloads. Both URLs arrive in the same
+  // API response, so this costs no extra lookup — only a ~15KB image fetch.
+  THUMB_IMAGE_SIZE: "small",
+
   // Entries resolved behind the loading veil before the audit screen opens.
   INITIAL_RESOLVE: 150,
 

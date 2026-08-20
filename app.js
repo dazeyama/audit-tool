@@ -93,8 +93,7 @@ async function scryfallFetch(url, opts = {}, tries = 5) {
 }
 
 // A card's image at the configured size, front face for double-faced cards.
-function cardImage(card) {
-  const size = CFG.IMAGE_SIZE;
+function cardImageAt(card, size) {
   const uris = card.image_uris;
   if (uris && uris[size]) return uris[size];
   for (const f of card.card_faces || []) {
@@ -102,6 +101,8 @@ function cardImage(card) {
   }
   return "";
 }
+
+const cardImage = (card) => cardImageAt(card, CFG.IMAGE_SIZE);
 
 // Compare names ignoring case, accents and punctuation, so a name that comes
 // back under a slightly different canonical spelling still matches.
@@ -114,6 +115,7 @@ function indexCard(card, loosely) {
   const faces = card.card_faces || [];
   const rec = {
     img: cardImage(card),
+    thumb: cardImageAt(card, CFG.THUMB_IMAGE_SIZE),   // stand-in while img loads
     name: card.name,                                  // canonical full name
     face: (faces[0] && faces[0].name) || card.name,   // canonical front face
   };
@@ -179,6 +181,7 @@ function makeEntry(quantity, exportName) {
     displayName: exportName.split("//")[0].trim(),     // front face only
     resolved: false,
     imageUrl: "",
+    thumbUrl: "",       // small image, shown while the full one downloads
     removed: false,     // tombstone: still shown in the list, absent from export
     added: false,       // inserted with [+]
   };
@@ -258,6 +261,7 @@ function applyCache(entry) {
   if (rec === undefined) return false;      // not looked up yet
   entry.resolved = !!rec;
   entry.imageUrl = rec ? rec.img : "";
+  entry.thumbUrl = rec ? rec.thumb || "" : "";
   if (rec) {
     entry.exportName = canonicalExport(entry.exportName, rec);
     if (loose(entry.displayName) === loose(rec.face)) entry.displayName = rec.face;
@@ -416,16 +420,19 @@ function renderCard() {
   els.cardWrap.classList.toggle("unresolved", !pending && !entry.resolved);
 
   if (pending) {
+    imgToken++;
     els.cardImg.classList.add("hidden");
+    els.cardThumb.hidden = true;
     els.cardFallback.hidden = true;
   } else if (src) {
-    if (els.cardImg.getAttribute("src") !== src) els.cardImg.src = src;
-    els.cardImg.classList.remove("hidden");
+    showCardImage(entry, src);
     els.cardImg.alt = entry.displayName;
     els.cardFallback.hidden = true;
   } else {
     // No image at all (Fblthp never loaded) — plain styled placeholder frame.
+    imgToken++;
     els.cardImg.classList.add("hidden");
+    els.cardThumb.hidden = true;
     els.cardFallback.hidden = false;
     els.cardFallback.textContent = entry.displayName;
   }
@@ -435,6 +442,45 @@ function renderCard() {
   els.cardName.classList.toggle("unresolved", !pending && !entry.resolved);
   fitName();
   preload();
+}
+
+// Show the full-size image, falling back to the small one in the meantime.
+// A card reached by advancing normally has already been preloaded, so the
+// probe resolves from cache and the stand-in never appears; a card added with
+// [+] has not, and gets the small image immediately instead of a blank frame.
+let imgToken = 0;
+
+function showCardImage(entry, src) {
+  const token = ++imgToken;
+
+  if (els.cardImg.getAttribute("src") === src) {   // already the image on screen
+    els.cardThumb.hidden = true;
+    els.cardImg.classList.remove("hidden");
+    return;
+  }
+
+  const show = () => {
+    if (token !== imgToken) return;                // moved on before this landed
+    els.cardImg.src = src;
+    els.cardImg.classList.remove("hidden");
+    els.cardThumb.hidden = true;
+  };
+
+  const thumb = entry.resolved ? entry.thumbUrl : "";
+  if (thumb && thumb !== src) {
+    els.cardThumb.src = thumb;
+    els.cardThumb.hidden = false;
+    els.cardImg.classList.add("hidden");           // do not leave the old card up
+  } else {
+    els.cardThumb.hidden = true;
+    els.cardImg.classList.remove("hidden");
+  }
+
+  const probe = new Image();
+  probe.onload = show;
+  probe.onerror = show;
+  probe.src = src;
+  if (probe.complete) show();                      // already cached: no stand-in
 }
 
 // Shrink the name to fit on one line; never wrap, never ellipsize.
@@ -993,7 +1039,9 @@ async function startAudit(entries, index, autoAdvance) {
   // are not looked up again.
   for (const e of entries) {
     if (e.resolved && e.imageUrl) {
-      nameCache.set(keyOf(e), { img: e.imageUrl, name: e.exportName, face: e.displayName });
+      nameCache.set(keyOf(e), {
+        img: e.imageUrl, thumb: e.thumbUrl || "", name: e.exportName, face: e.displayName,
+      });
     }
   }
 
@@ -1032,7 +1080,7 @@ function init() {
     "cardLoading", "doneOverlay", "cardName", "pasteBtn", "exportBtn", "addPanel", "addInput",
     "addSugg", "unresolvedPanel", "unresolvedList", "veil", "veilMsg", "toast",
     "progressFill", "prevThumb", "nextThumb", "listPanel", "listRows", "listCount",
-    "glyphFlash", "qtyFx"];
+    "glyphFlash", "qtyFx", "cardThumb"];
   for (const id of ids) els[id] = ID(id);
   els.namebar = document.querySelector(".namebar");
 
