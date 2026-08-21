@@ -26,8 +26,9 @@ Two screens: a paste box, then one card at a time.
 | `Tab` | Open the `[+]` add-card input |
 
 Inside the `[+]` input: typing filters, `Tab` cycles suggestions, `Enter` adds
-the highlighted card immediately after the current one (quantity 1, and the
-cursor moves onto it), `Escape` cancels.
+the highlighted card immediately **before** the current one and selects it, so
+you set its quantity first and the card you were on comes next. `Escape`
+cancels.
 
 **Auto Advance** (default on) governs digit entry only. Removal and insertion
 always move the cursor, because staying put is not possible.

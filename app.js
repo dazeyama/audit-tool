@@ -943,9 +943,11 @@ function onAddKeyDown(e) {
 function insertCard(name) {
   const entry = makeEntry(1, stripAnnotations(name));
   entry.added = true;
-  state.entries.splice(state.index + 1, 0, entry);
-  if (resolveCursor > state.index) resolveCursor++;
-  state.index += 1;                       // the cursor moves onto the new card
+  // Inserted before the current card, and selected: you set its quantity first,
+  // then the card you were on comes next. state.index already points at the new
+  // entry, since everything from here on shifted down one.
+  state.entries.splice(state.index, 0, entry);
+  if (resolveCursor >= state.index) resolveCursor++;
   state.done = false;
   applyCache(entry);
   markDirty();
